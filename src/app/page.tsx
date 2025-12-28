@@ -1,65 +1,208 @@
-import Image from "next/image";
+'use client';
+
+import React, { useState, useMemo, useEffect } from 'react';
+import Box from '@mui/material/Box';
+import Container from '@mui/material/Container';
+import Grid from '@mui/material/Grid';
+import Typography from '@mui/material/Typography';
+import TextField from '@mui/material/TextField';
+import InputAdornment from '@mui/material/InputAdornment';
+import IconButton from '@mui/material/IconButton';
+import SearchIcon from '@mui/icons-material/Search';
+import Brightness4Icon from '@mui/icons-material/Brightness4';
+import Brightness7Icon from '@mui/icons-material/Brightness7';
+import LanIcon from '@mui/icons-material/Lan';
+import PublicIcon from '@mui/icons-material/Public';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Tooltip from '@mui/material/Tooltip';
+import CircularProgress from '@mui/material/CircularProgress';
+import Alert from '@mui/material/Alert';
+import { useTheme } from '@mui/material/styles';
+
+import { useColorMode } from '@/theme/ThemeRegistry';
+import { useNetworkMode } from '@/context/NetworkContext';
+import { DashboardConfig, defaultConfig } from '@/config/services';
+import ServiceCard from '@/components/ServiceCard';
 
 export default function Home() {
+  const theme = useTheme();
+  const colorMode = useColorMode();
+  const { networkMode, setNetworkMode, isAutoDetected } = useNetworkMode();
+  
+  const [config, setConfig] = useState<DashboardConfig>(defaultConfig);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    const fetchConfig = async () => {
+      try {
+        const response = await fetch('/config.json');
+        if (!response.ok) {
+          throw new Error('Failed to load configuration file');
+        }
+        const data = await response.json();
+        setConfig(data);
+      } catch (err: any) {
+        console.error('Error loading config:', err);
+        setError(err.message || 'Failed to load configuration');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchConfig();
+  }, []);
+
+  const filteredServices = useMemo(() => {
+    if (!config.services) return [];
+    if (!searchQuery) return config.services;
+
+    const lowerQuery = searchQuery.toLowerCase();
+    
+    return config.services.map((group) => {
+      const filteredItems = group.items.filter((item) => 
+        item.name.toLowerCase().includes(lowerQuery) ||
+        (item.url && item.url.toLowerCase().includes(lowerQuery)) ||
+        (item.internalUrl && item.internalUrl.toLowerCase().includes(lowerQuery)) ||
+        (item.externalUrl && item.externalUrl.toLowerCase().includes(lowerQuery)) ||
+        (item.description && item.description.toLowerCase().includes(lowerQuery))
+      );
+      
+      return {
+        ...group,
+        items: filteredItems
+      };
+    }).filter(group => group.items.length > 0);
+  }, [searchQuery, config.services]);
+
+  const handleNetworkChange = (
+    event: React.MouseEvent<HTMLElement>,
+    newMode: 'internal' | 'external' | null,
+  ) => {
+    if (newMode !== null) {
+      setNetworkMode(newMode);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', bgcolor: 'background.default' }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: 8 }}>
+      <Box sx={{ 
+        py: 4, 
+        px: 2, 
+        bgcolor: 'background.paper', 
+        borderBottom: 1, 
+        borderColor: 'divider',
+        mb: 4,
+        position: 'sticky',
+        top: 0,
+        zIndex: 1100,
+        boxShadow: theme.shadows[2]
+      }}>
+        <Container maxWidth="lg">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
+            <Box>
+                <Typography variant="h4" component="h1" fontWeight="bold" color="primary">
+                  {config.title}
+                </Typography>
+                <Typography variant="subtitle1" color="text.secondary">
+                  {config.subtitle} • {networkMode === 'internal' ? 'LAN' : 'WAN'}
+                </Typography>
+            </Box>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexGrow: 1, justifyContent: 'flex-end' }}>
+              <TextField
+                variant="outlined"
+                placeholder="Search services..."
+                size="small"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                sx={{ maxWidth: 300, width: '100%' }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+
+              <ToggleButtonGroup
+                value={networkMode}
+                exclusive
+                onChange={handleNetworkChange}
+                aria-label="network mode"
+                size="small"
+              >
+                <ToggleButton value="internal" aria-label="internal network">
+                  <Tooltip title="Internal (LAN)">
+                    <LanIcon />
+                  </Tooltip>
+                </ToggleButton>
+                <ToggleButton value="external" aria-label="external network">
+                   <Tooltip title="External (WAN)">
+                    <PublicIcon />
+                   </Tooltip>
+                </ToggleButton>
+              </ToggleButtonGroup>
+
+              <IconButton onClick={colorMode.toggleColorMode} color="inherit">
+                {theme.palette.mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
+              </IconButton>
+            </Box>
+          </Box>
+        </Container>
+      </Box>
+
+      <Container maxWidth="lg">
+        {error && (
+          <Alert severity="error" sx={{ mb: 4 }}>
+            {error}
+          </Alert>
+        )}
+
+        {filteredServices.length === 0 && !loading && !error ? (
+          <Box sx={{ textAlign: 'center', py: 8 }}>
+             <Typography variant="h5" color="text.secondary">
+               No services found matching "{searchQuery}"
+             </Typography>
+          </Box>
+        ) : (
+          filteredServices.map((group) => (
+            <Box key={group.groupName} sx={{ mb: 6 }}>
+              <Typography 
+                variant="h5" 
+                gutterBottom 
+                sx={{ 
+                  mb: 3, 
+                  pl: 2, 
+                  borderLeft: 4, 
+                  borderColor: 'primary.main',
+                  fontWeight: 500
+                }}
+              >
+                {group.groupName}
+              </Typography>
+              <Grid container spacing={3}>
+                {group.items.map((item) => (
+                  <Grid key={item.name + (item.url || '')} size={{ xs: 12, sm: 6, md: 4 }}>
+                    <ServiceCard item={item} />
+                  </Grid>
+                ))}
+              </Grid>
+            </Box>
+          ))
+        )}
+      </Container>
+    </Box>
   );
 }

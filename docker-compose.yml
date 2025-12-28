@@ -1,0 +1,11 @@
+services:
+  odyssey-dashboard:
+    image: sterrist/odyssey-dashboard:latest
+    container_name: odyssey-dashboard
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./public:/app/public
+    environment:
+      - NODE_ENV=production

@@ -1,0 +1,16 @@
+{
+  "title": "Odyssey Dashboard",
+  "subtitle": "Home",
+  "services": [
+    {
+      "groupName": "// Git",
+      "items": [
+        {
+          "name": "GitHub",
+          "externalUrl": "https://github.com/Sterrist/OdysseyDashboard",
+          "logo": "/icons/icon.jpg"
+        }
+      ]
+    }
+  ]
+}

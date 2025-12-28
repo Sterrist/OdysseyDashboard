@@ -1,36 +1,117 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Odyssey Dashboard
 
-## Getting Started
+**Odyssey Dashboard** — это легкая и быстрая стартовая страница для вашего сервера. Она позволяет организовать ссылки на ваши сервисы, веб-сайты и инструменты в удобном и минималистичном интерфейсе. Вся конфигурация управляется одним простым JSON-файлом.
 
-First, run the development server:
+## 🚀 Особенности
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+*   **Минимализм:** Чистый интерфейс без лишних элементов.
+*   **Простая настройка:** Конфигурация через понятный `json` файл.
+*   **Docker-first:** Легкое развертывание через Docker Compose.
+*   **Кастомизация:** Поддержка групп сервисов и собственных иконок.
+
+## 🛠 Установка и запуск
+
+Для запуска рекомендуется использовать **Docker Compose**.
+
+### 1. Подготовка директорий
+
+Создайте папку для проекта и необходимую структуру:
+
+```
+mkdir -p odyssey-dashboard/public/icons
+cd odyssey-dashboard
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Создание docker-compose.yml
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Создайте файл `docker-compose.yml` со следующим содержимым:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+services:
+  odyssey-dashboard:
+    image: sterrist/odyssey-dashboard:latest
+    container_name: odyssey-dashboard
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./public:/app/public
+    environment:
+      - NODE_ENV=production
+```
 
-## Learn More
+### 3. Создание конфигурации
 
-To learn more about Next.js, take a look at the following resources:
+В папке `public` создайте файл `config.json`. Вы можете использовать этот пример как шаблон:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+{
+    "title": "Odyssey Dashboard",
+    "subtitle": "Home",
+    "services": [
+        {
+        "groupName": "// Git",
+        "items": [
+            {
+            "name": "GitHub",
+            "externalUrl": "https://github.com/Sterrist/OdysseyDashboard",
+            "logo": "/icons/icon.jpg"
+            }
+        ]
+        }
+    ]
+}
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 4. Запуск
 
-## Deploy on Vercel
+Запустите контейнер:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+docker compose up -d
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Дашборд будет доступен по адресу: `http://localhost:3000` (или IP вашего сервера).
+
+---
+
+## ⚙️ Конфигурация
+
+Все настройки хранятся в файле `public/config.json`. Изменения в этом файле применяются мгновенно после обновления страницы в браузере.
+
+### Структура `config.json`
+
+| Поле | Тип | Описание |
+| :--- | :--- | :--- |
+| `title` | string | Заголовок вкладки браузера и страницы. |
+| `subtitle` | string | Подзаголовок (например, название сервера или "Home"). |
+| `services` | array | Массив групп сервисов. |
+
+### Объект сервиса (внутри массива `services`)
+
+| Поле | Тип | Описание |
+| :--- | :--- | :--- |
+| `groupName` | string | Название категории (группы) сервисов. |
+| `items` | array | Список ссылок внутри этой группы. |
+
+### Объект элемента (внутри массива `items`)
+
+| Поле | Тип | Описание |
+| :--- | :--- | :--- |
+| `name` | string | Отображаемое имя сервиса. |
+| `externalUrl` | string | Ссылка на сервис (http/https). |
+| `logo` | string | Путь к иконке. Должен начинаться с `/`. |
+
+## 📂 Структура проекта
+
+После настройки ваша директория должна выглядеть так:
+
+```
+.
+├── docker-compose.yml
+└── public/
+    ├── config.json
+    └── icons/
+        ├── icon.jpg
+        └── ...
+```
